@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plane RNG</title>
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+background:linear-gradient(180deg,#07111f,#0f2745,#133b6b);
+min-height:100vh;
+color:white;
+overflow-x:hidden;
+}
+
+.header{
+padding:20px;
+text-align:center;
+font-size:3rem;
+font-weight:bold;
+letter-spacing:2px;
+}
+
+.topbar{
+display:flex;
+justify-content:center;
+gap:15px;
+margin-bottom:20px;
+flex-wrap:wrap;
+}
+
+.topbar button{
+padding:12px 24px;
+border:none;
+border-radius:12px;
+background:#1f5ea8;
+color:white;
+font-size:1rem;
+font-weight:bold;
+cursor:pointer;
+transition:0.2s;
+}
+
+.topbar button:hover{
+transform:scale(1.05);
+background:#2b78d4;
+}
+
+.page{
+display:none;
+}
+
+.active{
+display:block;
+}
+
+.main-area{
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+padding:20px;
+}
+
+.equipped-box{
+width:90%;
+max-width:700px;
+background:rgba(255,255,255,0.08);
+backdrop-filter:blur(10px);
+border:1px solid rgba(255,255,255,0.15);
+border-radius:28px;
+padding:30px;
+text-align:center;
+box-shadow:0 0 25px rgba(0,0,0,0.4);
+}
+
+.equipped-box h2{
+font-size:2rem;
+margin-bottom:15px;
+}
+
+#planeImage{
+width:100%;
+max-width:420px;
+height:220px;
+object-fit:contain;
+margin:auto;
+display:block;
+filter:drop-shadow(0 0 15px rgba(255,255,255,0.3));
+}
+
+#planeName{
+font-size:2rem;
+margin-top:15px;
+font-weight:bold;
+}
+
+#planeRarity{
+margin-top:8px;
+font-size:1.2rem;
+opacity:0.9;
+}
+
+.buttons{
+display:flex;
+gap:20px;
+justify-content:center;
+margin-top:30px;
+flex-wrap:wrap;
+}
+
+.roll-btn{
+padding:18px 40px;
+font-size:1.2rem;
+font-weight:bold;
+border:none;
+border-radius:18px;
+background:#1d8fff;
+color:white;
+cursor:pointer;
+transition:0.2s;
+box-shadow:0 0 20px rgba(29,143,255,0.4);
+}
+
+.roll-btn:hover{
+transform:scale(1.05);
+}
+
+.stats{
+margin-top:25px;
+display:flex;
+gap:20px;
+justify-content:center;
+flex-wrap:wrap;
+}
+
+.stat-card{
+background:rgba(255,255,255,0.08);
+padding:18px;
+border-radius:18px;
+min-width:170px;
+text-align:center;
+}
+
+.inventory{
+max-width:1200px;
+margin:auto;
+padding:20px;
+}
+
+.inventory-grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+gap:20px;
+margin-top:25px;
+}
+
+.plane-card{
+background:rgba(255,255,255,0.08);
+border-radius:20px;
+padding:18px;
+text-align:center;
+backdrop-filter:blur(10px);
+border:1px solid rgba(255,255,255,0.1);
+}
+
+.plane-card img{
+width:100%;
+height:120px;
+object-fit:contain;
+}
+
+.plane-card button{
+margin-top:12px;
+padding:10px 18px;
+border:none;
+border-radius:12px;
+background:#29b35f;
+color:white;
+font-weight:bold;
+cursor:pointer;
+}
+
+.locked{
+opacity:0.4;
+}
+
+#lastRoll{
+margin-top:20px;
+font-size:1.3rem;
+font-weight:bold;
+min-height:30px;
+}
+
+@media(max-width:700px){
+.header{
+font-size:2rem;
+}
+
+#planeImage{
+height:160px;
+}
+}
+</style>
+</head>
+<body>
+
+<div class="header">✈️ Plane RNG</div>
+
+<div class="topbar">
+<button onclick="showPage('gamePage')">Game</button>
+<button onclick="showPage('inventoryPage')">Inventory</button>
+</div>
+
+<div id="gamePage" class="page active">
+<div class="main-area">
+
+<div class="equipped-box">
+<h2>Equipped Aircraft</h2>
+
+<img id="planeImage" src="https://upload.wikimedia.org/wikipedia/commons/5/56/F-16_June_2008.jpg">
+
+<div id="planeName">Starter Jet</div>
+<div id="planeRarity">1 in 2</div>
+
+<div class="buttons">
+<button class="roll-btn" onclick="rollPlane()">ROLL</button>
+<button class="roll-btn" onclick="toggleAutoRoll()" id="autoRollBtn">AUTO ROLL (LOCKED)</button>
+</div>
+
+<div id="lastRoll"></div>
+</div>
+
+<div class="stats">
+<div class="stat-card">
+<h3>Total Rolls</h3>
+<p id="totalRolls">0</p>
+</div>
+
+<div class="stat-card">
+<h3>Planes Owned</h3>
+<p id="ownedCount">0</p>
+</div>
+
+<div class="stat-card">
+<h3>Best Plane</h3>
+<p id="bestPlane">None</p>
+</div>
+
+<div class="stat-card">
+<h3>Luck Boost</h3>
+<p id="luckBoost">0x</p>
+</div>
+</div>
+
+</div>
+</div>
+
+<div id="inventoryPage" class="page">
+<div class="inventory">
+<h1 style="text-align:center;margin-bottom:20px;">Aircraft Inventory</h1>
+
+<div style="text-align:center;margin-bottom:20px;">
+<button class="roll-btn" onclick="showPage('gamePage')">Return To Game</button>
+</div>
+
+<div class="inventory-grid" id="inventoryGrid"></div>
+</div>
+</div>
+
+<script>
+const planes = [
+{
+name:'Starter Jet',
+rarity:2,
+luck:0,
+chance:'1 in 2',
+image:'https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/F-16_June_2008.jpg/640px-F-16_June_2008.jpg'
+},
+{
+name:'Cessna 172',
+rarity:5,
+luck:0.2,
+chance:'1 in 5',
+image:'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Cessna_172_in_flight%2C_crop.jpg/640px-Cessna_172_in_flight%2C_crop.jpg'
+},
+{
+name:'Boeing 737',
+rarity:15,
+luck:0.5,
+chance:'1 in 15',
+image:'https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Boeing_737-8_MAX_Farnborough_2016.jpg/640px-Boeing_737-8_MAX_Farnborough_2016.jpg'
+},
+{
+name:'Airbus A320',
+rarity:25,
+luck:1,
+chance:'1 in 25',
+image:'https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/Airbus_A320-214_Hamburg_Airport.jpg/640px-Airbus_A320-214_Hamburg_Airport.jpg'
+},
+{
+name:'Boeing 747',
+rarity:50,
+luck:1.5,
+chance:'1 in 50',
+image:'https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Boeing_747-8_first_flight.jpg/640px-Boeing_747-8_first_flight.jpg'
+},
+{
+name:'Airbus A380',
+rarity:100,
+luck:2,
+chance:'1 in 100',
+image:'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Airbus_A380_blue_sky.jpg/640px-Airbus_A380_blue_sky.jpg'
+},
+{
+name:'F-16 Fighting Falcon',
+rarity:250,
+luck:3,
+chance:'1 in 250',
+image:'https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/F-16_June_2008.jpg/640px-F-16_June_2008.jpg'
+},
+{
+name:'F/A-18 Super Hornet',
+rarity:750,
+luck:4,
+chance:'1 in 750',
+image:'https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/F_A-18_Super_Hornet_VX-9.jpg/640px-F_A-18_Super_Hornet_VX-9.jpg'
+},
+{
+name:'Eurofighter Typhoon',
+rarity:2500,
+luck:5,
+chance:'1 in 2,500',
+image:'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/RAF_Eurofighter_Typhoon_F2.jpg/640px-RAF_Eurofighter_Typhoon_F2.jpg'
+},
+{
+name:'SR-71 Blackbird',
+rarity:10000,
+luck:7,
+chance:'1 in 10,000',
+image:'https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Lockheed_SR-71_Blackbird.jpg/640px-Lockheed_SR-71_Blackbird.jpg'
+},
+{
+name:'B-2 Spirit',
+rarity:100000,
+luck:10,
+chance:'1 in 100,000',
+image:'https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/B-2_Spirit_original.jpg/640px-B-2_Spirit_original.jpg'
+},
+{
+name:'F-22 Raptor',
+rarity:1000000,
+luck:15,
+chance:'1 in 1 Million',
+image:'https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/F-22_Raptor_edit1_%28cropped%29.jpg/640px-F-22_Raptor_edit1_%28cropped%29.jpg'
+},
+{
+name:'F-35 Lightning II',
+rarity:2000000000,
+luck:25,
+chance:'1 in 2 Billion',
+image:'https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/F-35A_flight_%28cropped%29.jpg/640px-F-35A_flight_%28cropped%29.jpg'
+},
+{
+name:'JAS 39 Gripen E',
+rarity:3000000000,
+luck:35,
+chance:'1 in 3 Billion',
+image:'https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Saab_JAS_39_Gripen_in_flight.jpg/640px-Saab_JAS_39_Gripen_in_flight.jpg'
+}
+];
+
+let inventory = JSON.parse(localStorage.getItem('inventory')) || ['Starter Jet'];
+let equipped = localStorage.getItem('equipped') || 'Starter Jet';
+let totalRolls = Number(localStorage.getItem('totalRolls')) || 0;
+let autoRollUnlocked = totalRolls >= 2000000;
+let autoRolling = false;
+let autoRollInterval;
+
+function save(){
+localStorage.setItem('inventory',JSON.stringify(inventory));
+localStorage.setItem('equipped',equipped);
+localStorage.setItem('totalRolls',totalRolls);
+}
+
+function showPage(pageId){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(pageId).classList.add('active');
+renderInventory();
+}
+
+function updateEquipped(){
+const plane = planes.find(p=>p.name===equipped);
+
+document.getElementById('planeImage').src = plane.image;
+document.getElementById('planeName').textContent = plane.name;
+document.getElementById('planeRarity').textContent = plane.chance;
+document.getElementById('totalRolls').textContent = totalRolls.toLocaleString();
+document.getElementById('ownedCount').textContent = inventory.length;
+document.getElementById('bestPlane').textContent = getBestPlane().name;
+document.getElementById('luckBoost').textContent = (plane.luck || 0) + 'x';
+
+if(totalRolls >= 2000000){
+autoRollUnlocked = true;
+document.getElementById('autoRollBtn').textContent = autoRolling ? 'STOP AUTO ROLL' : 'AUTO ROLL';
+}else{
+document.getElementById('autoRollBtn').textContent = 'AUTO ROLL (2M ROLLS REQUIRED)';
+}
+
+save();
+}
+
+function getBestPlane(){
+return inventory
+.map(name=>planes.find(p=>p.name===name))
+.sort((a,b)=>b.rarity-a.rarity)[0];
+}
+
+function weightedRoll(){
+const equippedPlane = planes.find(p=>p.name===equipped);
+const luckBoost = equippedPlane ? equippedPlane.luck : 0;
+const random = Math.random();
+
+if(random < (1/3000000000) * (1+luckBoost)) return makeGolden(planes[13]);
+if(random < (1/2000000000) * (1+luckBoost)) return makeGolden(planes[12]);
+if(random < (1/1000000) * (1+luckBoost)) return makeGolden(planes[11]);
+if(random < (1/100000) * (1+luckBoost)) return makeGolden(planes[10]);
+if(random < (1/10000) * (1+luckBoost)) return makeGolden(planes[9]);
+if(random < (1/2500) * (1+luckBoost)) return makeGolden(planes[8]);
+if(random < (1/750) * (1+luckBoost)) return makeGolden(planes[7]);
+if(random < (1/250) * (1+luckBoost)) return makeGolden(planes[6]);
+if(random < (1/100) * (1+luckBoost)) return makeGolden(planes[5]);
+if(random < (1/50) * (1+luckBoost)) return makeGolden(planes[4]);
+if(random < (1/25) * (1+luckBoost)) return makeGolden(planes[3]);
+if(random < (1/15) * (1+luckBoost)) return makeGolden(planes[2]);
+if(random < (1/5) * (1+luckBoost)) return makeGolden(planes[1]);
+return makeGolden(planes[0]);
+}
+
+function makeGolden(plane){
+const goldenChance = Math.random();
+
+if(goldenChance < 0.001){
+return {
+...plane,
+name:'⭐ GOLDEN ' + plane.name,
+golden:true,
+chance:plane.chance + ' (Golden Variant)'
+};
+}
+
+return plane;
+}
+
+function rollPlane(){
+const result = weightedRoll();
+totalRolls++;
+
+if(!inventory.includes(result.name)){
+inventory.push(result.name);
+document.getElementById('lastRoll').innerHTML = `NEW PLANE UNLOCKED: <span style="color:#5cff87">${result.name}</span>`;
+}else{
+document.getElementById('lastRoll').innerHTML = `You rolled ${result.name}`;
+}
+
+updateEquipped();
+renderInventory();
+}
+
+function renderInventory(){
+const grid = document.getElementById('inventoryGrid');
+grid.innerHTML='';
+
+planes.forEach(plane=>{
+const owned = inventory.includes(plane.name);
+
+const card = document.createElement('div');
+card.className = owned ? 'plane-card' : 'plane-card locked';
+
+card.innerHTML = `
+<img src="${plane.image}">
+<h2>${owned ? plane.name : 'LOCKED'}</h2>
+<p>${plane.chance}</p>
+${owned ? `<button onclick="equipPlane('${plane.name}')">Equip</button>` : ''}
+`;
+
+grid.appendChild(card);
+});
+}
+
+function equipPlane(name){
+equipped = name;
+updateEquipped();
+showPage('gamePage');
+}
+
+function toggleAutoRoll(){
+if(!autoRollUnlocked) return;
+
+autoRolling = !autoRolling;
+
+if(autoRolling){
+autoRollInterval = setInterval(()=>{
+rollPlane();
+},100);
+}else{
+clearInterval(autoRollInterval);
+}
+
+updateEquipped();
+}
+
+updateEquipped();
+renderInventory();
+</script>
+
+</body>
+</html>
